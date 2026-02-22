@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ramadan Tracker 1447</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --green-dark: #0b2215;
+            --green-mid: #163b27;
+            --green-main: #1e5c3a;
+            --green-light: #3d9e6e;
+            --green-pale: #74c99a;
+            --gold: #b8860b;
+            --gold-main: #d4a017;
+            --gold-light: #f0c940;
+            --card-bg: rgba(255,255,255,0.06);
+            --card-border: rgba(255,255,255,0.1);
+        }
+
+        body {
+            font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+            background: var(--green-dark);
+            min-height: 100vh;
+            color: #fff;
+            padding-bottom: 40px;
+        }
+
+        /* ── HEADER ── */
+        .header {
+            background: rgba(0,0,0,0.35);
+            border-bottom: 1px solid rgba(212,160,23,0.25);
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .header-icon { font-size: 26px; }
+        .header-title { font-size: 17px; font-weight: 700; color: var(--gold-light); }
+        .header-subtitle { font-size: 11px; color: rgba(255,255,255,0.45); margin-top: 1px; }
+        .score-badge {
+            background: linear-gradient(135deg, var(--gold-main), var(--gold-light));
+            color: #1a1200;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 6px 13px;
+            border-radius: 20px;
+            letter-spacing: 0.3px;
+        }
+
+        /* ── TABS ── */
+        .tabs {
+            display: flex;
+            gap: 6px;
+            padding: 10px 16px;
+            background: rgba(0,0,0,0.2);
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px 6px;
+            border: 1px solid rgba(255,255,255,0.12);
+            background: transparent;
+            color: rgba(255,255,255,0.5);
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--green-main);
+            border-color: var(--green-light);
+            color: #fff;
+        }
+
+        /* ── LAYOUT ── */
+        .content { padding: 14px 16px; max-width: 580px; margin: 0 auto; }
+        .section { display: none; }
+        .section.active { display: block; }
+
+        /* ── DAY NAV ── */
+        .day-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+        .nav-btn {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #fff;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+        .nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.18); }
+        .nav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
+        .day-header { text-align: center; }
+        .day-number { font-size: 40px; font-weight: 800; color: var(--gold-light); line-height: 1; }
+        .day-label { font-size: 12px; color: rgba(255,255,255,0.45); margin-top: 3px; }
+
+        /* ── SCORE RING ── */
+        .score-ring-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .score-ring { position: relative; width: 136px; height: 136px; }
+        .score-ring svg { transform: rotate(-90deg); }
+        .score-ring-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+        .score-value { font-size: 30px; font-weight: 800; color: var(--gold-light); }
+        .score-sub { font-size: 11px; color: rgba(255,255,255,0.35); }
+        .score-caption { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 6px; }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 10px;
+            backdrop-filter: blur(4px);
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .card-icon { font-size: 18px; }
+        .card-title { font-size: 14px; font-weight: 600; color: var(--gold-light); }
+        .card-pts { font-size: 11px; color: rgba(255,255,255,0.35); margin-left: auto; }
+
+        /* ── FASTING TOGGLE ── */
+        .fast-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 13px 14px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.1);
+            cursor: pointer;
+            transition: all 0.25s;
+            user-select: none;
+        }
+        .fast-toggle.on { background: rgba(61,158,110,0.2); border-color: var(--green-light); }
+        .fast-text { font-size: 14px; font-weight: 500; }
+        .fast-status { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+        .fast-toggle.on .fast-status { color: var(--green-pale); }
+        .switch {
+            width: 46px; height: 24px;
+            background: rgba(255,255,255,0.18);
+            border-radius: 12px;
+            position: relative;
+            transition: background 0.25s;
+            flex-shrink: 0;
+        }
+        .switch.on { background: var(--green-light); }
+        .knob {
+            width: 18px; height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            position: absolute;
+            top: 3px; left: 3px;
+            transition: left 0.25s;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+        }
+        .switch.on .knob { left: 25px; }
+
+        /* ── PRAYER GRID ── */
+        .prayer-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 7px;
+        }
+        .prayer-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 9px 6px;
+            border: 1.5px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+            gap: 4px;
+        }
+        .prayer-item:hover { border-color: rgba(255,255,255,0.25); }
+        .prayer-item.on { background: rgba(61,158,110,0.2); border-color: var(--green-light); }
+        .prayer-item.tarawih.on { background: rgba(240,201,64,0.13); border-color: var(--gold-light); }
+        .prayer-dot {
+            width: 22px; height: 22px;
+            border: 2px solid rgba(255,255,255,0.25);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+            transition: all 0.2s;
+            color: transparent;
+        }
+        .prayer-item.on .prayer-dot { background: var(--green-light); border-color: var(--green-light); color: #fff; }
+        .prayer-item.tarawih.on .prayer-dot { background: var(--gold-light); border-color: var(--gold-light); color: #1a1200; }
+        .prayer-name { font-size: 11px; font-weight: 600; }
+        .prayer-pts { font-size: 10px; color: rgba(255,255,255,0.35); }
+
+        /* ── QURAN INPUT ── */
+        .pages-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .pages-ctrl {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.22);
+            border-radius: 9px;
+            padding: 5px 10px;
+        }
+        .pages-btn {
+            width: 30px; height: 30px;
+            background: rgba(255,255,255,0.12);
+            border: none; color: #fff;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 17px;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.15s;
+        }
+        .pages-btn:hover { background: rgba(255,255,255,0.22); }
+        .pages-input {
+            background: none; border: none; color: #fff;
+            font-size: 20px; font-weight: 700;
+            width: 52px; text-align: center; outline: none;
+        }
+        .pages-label { font-size: 12px; color: rgba(255,255,255,0.4); }
+
+        /* ── PROGRESS BAR ── */
+        .pbar-wrap { background: rgba(0,0,0,0.22); border-radius: 8px; height: 9px; overflow: hidden; }
+        .pbar-fill {
+            height: 100%; border-radius: 8px;
+            background: linear-gradient(90deg, var(--green-main), var(--green-pale));
+            transition: width 0.4s ease;
+        }
+        .pbar-fill.gold { background: linear-gradient(90deg, var(--gold-main), var(--gold-light)); }
+        .pbar-info {
+            display: flex; justify-content: space-between;
+            font-size: 10px; color: rgba(255,255,255,0.35);
+            margin-top: 5px;
+        }
+
+        /* ── DEEDS LIST ── */
+        .deeds-list { display: flex; flex-direction: column; gap: 7px; }
+        .deed-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .deed-item:hover { border-color: rgba(255,255,255,0.22); }
+        .deed-item.on { background: rgba(240,201,64,0.09); border-color: rgba(240,201,64,0.4); }
+        .deed-box {
+            width: 20px; height: 20px;
+            border: 2px solid rgba(255,255,255,0.25);
+            border-radius: 5px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 11px;
+            flex-shrink: 0;
+            transition: all 0.2s;
+            color: transparent;
+        }
+        .deed-item.on .deed-box { background: var(--gold-light); border-color: var(--gold-light); color: #1a1200; }
+        .deed-emoji { font-size: 17px; }
+        .deed-text { flex: 1; }
+        .deed-name { font-size: 13px; font-weight: 500; }
+        .deed-desc { font-size: 10px; color: rgba(255,255,255,0.35); }
+        .deed-pts-tag { font-size: 11px; color: var(--gold-light); font-weight: 600; }
+
+        /* ── CALENDAR ── */
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 7px;
+        }
+        .cal-day {
+            aspect-ratio: 1;
+            border-radius: 10px;
+            border: 1.5px solid rgba(255,255,255,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            gap: 2px;
+        }
+        .cal-day:hover:not(.future) { border-color: rgba(255,255,255,0.3); }
+        .cal-day.future { opacity: 0.3; cursor: default; }
+        .cal-day.today { border-width: 2px; border-color: var(--gold-light) !important; }
+        .cal-day-num { font-size: 14px; font-weight: 700; }
+        .cal-day-score { font-size: 9px; color: rgba(255,255,255,0.45); }
+        .cal-day.today .cal-day-num { color: var(--gold-light); }
+
+        /* ── STATS ── */
+        .summary-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .sum-card {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 11px;
+            padding: 12px 8px;
+            text-align: center;
+        }
+        .sum-val { font-size: 20px; font-weight: 800; color: var(--gold-light); }
+        .sum-label { font-size: 10px; color: rgba(255,255,255,0.35); margin-top: 3px; }
+
+        .stat-block { margin-bottom: 14px; }
+        .stat-block:last-child { margin-bottom: 0; }
+        .stat-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .stat-label { font-size: 12px; color: rgba(255,255,255,0.65); }
+        .stat-val { font-size: 12px; font-weight: 600; color: var(--gold-light); }
+
+        /* ── BADGES ── */
+        .badges-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .badge {
+            background: rgba(0,0,0,0.2);
+            border: 1.5px solid rgba(255,255,255,0.08);
+            border-radius: 11px;
+            padding: 11px 6px;
+            text-align: center;
+            opacity: 0.35;
+            transition: all 0.2s;
+        }
+        .badge.earned { opacity: 1; border-color: rgba(212,160,23,0.4); background: rgba(212,160,23,0.1); }
+        .badge-icon { font-size: 22px; }
+        .badge-name { font-size: 9px; color: rgba(255,255,255,0.55); margin-top: 4px; line-height: 1.3; }
+        .badge.earned .badge-name { color: var(--gold-light); }
+
+        /* ── QUOTE ── */
+        .quote {
+            text-align: center;
+            padding: 14px 8px 0;
+            font-size: 12px;
+            color: rgba(255,255,255,0.3);
+            font-style: italic;
+            line-height: 1.6;
+        }
+
+        /* ── SETTINGS ROW ── */
+        .set-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .set-label { font-size: 13px; }
+        .set-desc { font-size: 10px; color: rgba(255,255,255,0.35); margin-top: 2px; }
+        .date-input {
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.18);
+            color: #fff;
+            padding: 5px 8px;
+            border-radius: 7px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .date-input::-webkit-calendar-picker-indicator { filter: invert(1) opacity(0.5); }
+
+        .reset-btn {
+            background: rgba(220,50,50,0.1);
+            border: 1px solid rgba(220,50,50,0.25);
+            color: rgba(255,120,120,0.7);
+            padding: 9px 22px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        .reset-btn:hover { background: rgba(220,50,50,0.2); }
+
+        /* ── DECORATIVE ── */
+        .section-divider {
+            text-align: center;
+            font-size: 18px;
+            letter-spacing: 6px;
+            color: rgba(212,160,23,0.25);
+            padding: 4px 0 12px;
+        }
+
+        @media (max-width: 380px) {
+            .cal-grid { grid-template-columns: repeat(5, 1fr); }
+            .badges-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="header-left">
+        <span class="header-icon">🌙</span>
+        <div>
+            <div class="header-title">Ramadan Tracker</div>
+            <div class="header-subtitle" id="headerSub">1447 AH · 2026</div>
+        </div>
+    </div>
+    <div class="score-badge" id="headerScore">0 / 3000</div>
+</header>
+
+<div class="tabs">
+    <button class="tab-btn active"  onclick="switchTab('today',this)">Today</button>
+    <button class="tab-btn"         onclick="switchTab('calendar',this)">Calendar</button>
+    <button class="tab-btn"         onclick="switchTab('stats',this)">Stats</button>
+</div>
+
+<div class="content">
+
+    <!-- ═══════════ TODAY TAB ═══════════ -->
+    <div id="tab-today" class="section active">
+
+        <div class="day-nav">
+            <button class="nav-btn" id="prevBtn" onclick="changeDay(-1)">&#8249;</button>
+            <div class="day-header">
+                <div class="day-number" id="dayNum">1</div>
+                <div class="day-label"  id="dayLbl">Day 1 of Ramadan</div>
+            </div>
+            <button class="nav-btn" id="nextBtn" onclick="changeDay(1)">&#8250;</button>
+        </div>
+
+        <!-- Score ring -->
+        <div class="score-ring-container">
+            <div class="score-ring">
+                <svg width="136" height="136" viewBox="0 0 136 136">
+                    <circle cx="68" cy="68" r="56" fill="none"
+                            stroke="rgba(255,255,255,0.07)" stroke-width="11"/>
+                    <circle cx="68" cy="68" r="56" fill="none"
+                            stroke="url(#ringGrad)" stroke-width="11"
+                            stroke-linecap="round"
+                            id="ringCircle"
+                            style="stroke-dasharray:351.9; stroke-dashoffset:351.9; transition:stroke-dashoffset 0.5s ease;"/>
+                    <defs>
+                        <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%"   style="stop-color:#3d9e6e"/>
+                            <stop offset="100%" style="stop-color:#f0c940"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+                <div class="score-ring-text">
+                    <div class="score-value" id="dayScore">0</div>
+                    <div class="score-sub">/ 100</div>
+                </div>
+            </div>
+            <div class="score-caption" id="scoreCaption">Start your ibadah!</div>
+        </div>
+
+        <!-- Fasting -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">🌅</span>
+                <span class="card-title">Sawm · Fasting</span>
+                <span class="card-pts">25 pts</span>
+            </div>
+            <div class="fast-toggle" id="fastToggle" onclick="toggleFasting()">
+                <div>
+                    <div class="fast-text">Fasting Today</div>
+                    <div class="fast-status" id="fastStatus">Tap to mark</div>
+                </div>
+                <div class="switch" id="fastSwitch"><div class="knob"></div></div>
+            </div>
+        </div>
+
+        <!-- Solat -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">🕌</span>
+                <span class="card-title">Solat</span>
+                <span class="card-pts" id="prayerPts">0 / 35 pts</span>
+            </div>
+            <div class="prayer-grid">
+                <div class="prayer-item" id="pp-fajr"    onclick="togglePrayer('fajr')">
+                    <div class="prayer-dot" id="pd-fajr">✓</div>
+                    <div class="prayer-name">Fajr</div>
+                    <div class="prayer-pts">5 pts</div>
+                </div>
+                <div class="prayer-item" id="pp-dhuhr"   onclick="togglePrayer('dhuhr')">
+                    <div class="prayer-dot" id="pd-dhuhr">✓</div>
+                    <div class="prayer-name">Dhuhr</div>
+                    <div class="prayer-pts">5 pts</div>
+                </div>
+                <div class="prayer-item" id="pp-asr"     onclick="togglePrayer('asr')">
+                    <div class="prayer-dot" id="pd-asr">✓</div>
+                    <div class="prayer-name">Asr</div>
+                    <div class="prayer-pts">5 pts</div>
+                </div>
+                <div class="prayer-item" id="pp-maghrib" onclick="togglePrayer('maghrib')">
+                    <div class="prayer-dot" id="pd-maghrib">✓</div>
+                    <div class="prayer-name">Maghrib</div>
+                    <div class="prayer-pts">5 pts</div>
+                </div>
+                <div class="prayer-item" id="pp-isha"    onclick="togglePrayer('isha')">
+                    <div class="prayer-dot" id="pd-isha">✓</div>
+                    <div class="prayer-name">Isha</div>
+                    <div class="prayer-pts">5 pts</div>
+                </div>
+                <div class="prayer-item tarawih" id="pp-tarawih" onclick="togglePrayer('tarawih')">
+                    <div class="prayer-dot" id="pd-tarawih">✓</div>
+                    <div class="prayer-name">Tarawih</div>
+                    <div class="prayer-pts">10 pts</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Al-Quran -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">📖</span>
+                <span class="card-title">Al-Quran</span>
+                <span class="card-pts" id="quranPts">0 / 20 pts</span>
+            </div>
+            <div class="pages-row">
+                <div class="pages-ctrl">
+                    <button class="pages-btn" onclick="adjPages(-5)">−−</button>
+                    <button class="pages-btn" onclick="adjPages(-1)">−</button>
+                    <input type="number" class="pages-input" id="pagesIn" value="0" min="0" max="604" oninput="updatePages()">
+                    <button class="pages-btn" onclick="adjPages(1)">+</button>
+                    <button class="pages-btn" onclick="adjPages(5)">++</button>
+                </div>
+                <div class="pages-label">pages today</div>
+            </div>
+            <div class="pbar-wrap">
+                <div class="pbar-fill" id="quranBar" style="width:0%"></div>
+            </div>
+            <div class="pbar-info">
+                <span id="quranInfo">0 / 20 pages (daily goal)</span>
+                <span id="quranJuz">Total: 0 of 30 juz</span>
+            </div>
+        </div>
+
+        <!-- Amal Soleh -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">⭐</span>
+                <span class="card-title">Amal Soleh · Good Deeds</span>
+                <span class="card-pts" id="deedsPts">0 / 20 pts</span>
+            </div>
+            <div class="deeds-list">
+                <div class="deed-item" id="dd-sadaqah"  onclick="toggleDeed('sadaqah')">
+                    <div class="deed-box" id="db-sadaqah">✓</div>
+                    <span class="deed-emoji">💝</span>
+                    <div class="deed-text">
+                        <div class="deed-name">Sadaqah</div>
+                        <div class="deed-desc">Give charity or help someone in need</div>
+                    </div>
+                    <div class="deed-pts-tag">+5</div>
+                </div>
+                <div class="deed-item" id="dd-dhikr"    onclick="toggleDeed('dhikr')">
+                    <div class="deed-box" id="db-dhikr">✓</div>
+                    <span class="deed-emoji">📿</span>
+                    <div class="deed-text">
+                        <div class="deed-name">Dhikr</div>
+                        <div class="deed-desc">Remembrance and glorification of Allah</div>
+                    </div>
+                    <div class="deed-pts-tag">+5</div>
+                </div>
+                <div class="deed-item" id="dd-tahajjud" onclick="toggleDeed('tahajjud')">
+                    <div class="deed-box" id="db-tahajjud">✓</div>
+                    <span class="deed-emoji">🌟</span>
+                    <div class="deed-text">
+                        <div class="deed-name">Tahajjud</div>
+                        <div class="deed-desc">Night voluntary prayer (Qiyam al-Layl)</div>
+                    </div>
+                    <div class="deed-pts-tag">+5</div>
+                </div>
+                <div class="deed-item" id="dd-dua"      onclick="toggleDeed('dua')">
+                    <div class="deed-box" id="db-dua">✓</div>
+                    <span class="deed-emoji">🤲</span>
+                    <div class="deed-text">
+                        <div class="deed-name">Du'a</div>
+                        <div class="deed-desc">Heartfelt supplication to Allah</div>
+                    </div>
+                    <div class="deed-pts-tag">+5</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="quote" id="dailyQuote"></div>
+    </div>
+
+    <!-- ═══════════ CALENDAR TAB ═══════════ -->
+    <div id="tab-calendar" class="section">
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">🗓️</span>
+                <span class="card-title">30 Days at a Glance</span>
+            </div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div style="display:flex;gap:14px;justify-content:center;margin-top:12px;font-size:10px;color:rgba(255,255,255,0.3);">
+                <span>&#9634; Empty</span>
+                <span style="color:rgba(61,158,110,0.7)">&#9632; Partial</span>
+                <span style="color:var(--green-pale)">&#9632; Good</span>
+                <span style="color:var(--gold-light)">&#9632; Full</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ STATS TAB ═══════════ -->
+    <div id="tab-stats" class="section">
+
+        <!-- Overall -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">🏆</span>
+                <span class="card-title">Overall Progress</span>
+            </div>
+            <div class="summary-row">
+                <div class="sum-card">
+                    <div class="sum-val" id="sTotalScore">0</div>
+                    <div class="sum-label">Total Score</div>
+                </div>
+                <div class="sum-card">
+                    <div class="sum-val" id="sStreak">0</div>
+                    <div class="sum-label">Fast Streak</div>
+                </div>
+                <div class="sum-card">
+                    <div class="sum-val" id="sDaysLogged">0</div>
+                    <div class="sum-label">Days Logged</div>
+                </div>
+            </div>
+            <div class="pbar-wrap" style="margin-bottom:6px;">
+                <div class="pbar-fill gold" id="overallBar" style="width:0%"></div>
+            </div>
+            <div class="pbar-info">
+                <span id="overallPct">0% of Ramadan complete</span>
+                <span id="overallFrac">0 / 3000 pts</span>
+            </div>
+        </div>
+
+        <!-- Breakdown -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">📊</span>
+                <span class="card-title">Category Breakdown</span>
+            </div>
+
+            <div class="stat-block">
+                <div class="stat-row">
+                    <div class="stat-label">🌅 Sawm (Fasting)</div>
+                    <div class="stat-val" id="sFasting">0 / 30 days</div>
+                </div>
+                <div class="pbar-wrap"><div class="pbar-fill" id="sFastingBar" style="width:0%"></div></div>
+            </div>
+
+            <div class="stat-block">
+                <div class="stat-row">
+                    <div class="stat-label">🕌 Solat (5 Fard)</div>
+                    <div class="stat-val" id="sSolat">0%</div>
+                </div>
+                <div class="pbar-wrap"><div class="pbar-fill" id="sSolatBar" style="width:0%"></div></div>
+            </div>
+
+            <div class="stat-block">
+                <div class="stat-row">
+                    <div class="stat-label">🌙 Tarawih</div>
+                    <div class="stat-val" id="sTarawih">0 nights</div>
+                </div>
+                <div class="pbar-wrap"><div class="pbar-fill" id="sTarawihBar" style="width:0%"></div></div>
+            </div>
+
+            <div class="stat-block">
+                <div class="stat-row">
+                    <div class="stat-label">📖 Al-Quran</div>
+                    <div class="stat-val" id="sQuran">0 pages</div>
+                </div>
+                <div class="pbar-wrap"><div class="pbar-fill" id="sQuranBar" style="width:0%"></div></div>
+            </div>
+
+            <div class="stat-block" style="margin-bottom:0">
+                <div class="stat-row">
+                    <div class="stat-label">⭐ Amal Soleh</div>
+                    <div class="stat-val" id="sDeeds">0 deeds</div>
+                </div>
+                <div class="pbar-wrap"><div class="pbar-fill gold" id="sDeedsBar" style="width:0%"></div></div>
+            </div>
+        </div>
+
+        <!-- Achievements -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-icon">🎖️</span>
+                <span class="card-title">Achievements</span>
+            </div>
+            <div class="badges-grid" id="badgesGrid"></div>
+        </div>
+
+        <!-- Settings -->
+        <div class="card" style="margin-top:10px;">
+            <div class="card-header">
+                <span class="card-icon">⚙️</span>
+                <span class="card-title">Settings</span>
+            </div>
+            <div class="set-row">
+                <div>
+                    <div class="set-label">Ramadan Start Date</div>
+                    <div class="set-desc">First day of fasting</div>
+                </div>
+                <input type="date" class="date-input" id="startDateInput" onchange="updateStartDate(this.value)">
+            </div>
+        </div>
+
+        <div style="text-align:center; margin-top:14px;">
+            <button class="reset-btn" onclick="confirmReset()">Reset All Data</button>
+        </div>
+    </div>
+
+</div><!-- /content -->
+
+<script>
+// ═══════════════════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════════════════
+const KEY = 'ramadan_tracker_1447';
+const DAYS = 30;
+const QURAN_TOTAL = 604;
+const DAILY_GOAL = 20;           // pages / day for full score
+const PRAYERS = ['fajr','dhuhr','asr','maghrib','isha','tarawih'];
+const PRAYER_PTS = { fajr:5, dhuhr:5, asr:5, maghrib:5, isha:5, tarawih:10 };
+const DEEDS = ['sadaqah','dhikr','tahajjud','dua'];
+
+const QUOTES = [
+    "Ramadan is the month of blessings, mercy, and forgiveness.",
+    "The best deeds are those done consistently, even if they are small.",
+    "Whoever fasts Ramadan with sincere faith will have past sins forgiven.",
+    "In this blessed month, every good deed is multiplied manifold.",
+    "Seek Laylatul Qadr in the odd nights of the last ten days.",
+    "Feed a fasting person to break their fast — earn their full reward.",
+    "Dhikr softens the heart. Remember Allah abundantly.",
+    "The Quran was revealed in Ramadan as a guide and mercy for mankind.",
+    "Ramadan teaches patience, gratitude, and compassion.",
+    "Every night of Ramadan, Allah frees souls from the Fire.",
+];
+
+const ACHIEVEMENTS = [
+    { id:'first_fast',   icon:'🌙', name:'First Fast',     fn: d => anyDay(d, x => x.fasting) },
+    { id:'week_fast',    icon:'🗓️', name:'7-Day Streak',   fn: d => fastStreak(d) >= 7 },
+    { id:'full_month',   icon:'🏆', name:'Full Month',     fn: d => countFasting(d) >= 30 },
+    { id:'all5_once',    icon:'🕌', name:'All 5 Solat',    fn: d => anyDay(d, x => ['fajr','dhuhr','asr','maghrib','isha'].every(p => x.prayers[p])) },
+    { id:'tarawih_once', icon:'🌃', name:'Tarawih Night',  fn: d => anyDay(d, x => x.prayers.tarawih) },
+    { id:'1juz',         icon:'📖', name:'1 Juz Read',     fn: d => totalPages(d) >= 20 },
+    { id:'10juz',        icon:'📚', name:'10 Juz Read',    fn: d => totalPages(d) >= 200 },
+    { id:'khatam',       icon:'✨', name:'Khatam Quran',   fn: d => totalPages(d) >= 604 },
+    { id:'500pts',       icon:'💫', name:'500 Points',     fn: d => totalScore(d) >= 500 },
+    { id:'1000pts',      icon:'🌟', name:'1000 Points',    fn: d => totalScore(d) >= 1000 },
+    { id:'2000pts',      icon:'🎖️', name:'2000 Points',   fn: d => totalScore(d) >= 2000 },
+    { id:'all_deeds',    icon:'💝', name:'All Deeds',      fn: d => anyDay(d, x => DEEDS.every(dd => x.goodDeeds[dd])) },
+];
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+let data = loadData();
+let curDay = getRamadanDay();
+let activeTab = 'today';
+
+// ═══════════════════════════════════════════════════
+// DATA LAYER
+// ═══════════════════════════════════════════════════
+function loadData() {
+    try {
+        const s = localStorage.getItem(KEY);
+        return s ? JSON.parse(s) : defaults();
+    } catch { return defaults(); }
+}
+function defaults() {
+    return { startDate: '2026-02-18', days: {} };
+}
+function save() {
+    localStorage.setItem(KEY, JSON.stringify(data));
+}
+function dayData(d) {
+    return data.days[d] || {
+        fasting: false,
+        prayers: { fajr:false, dhuhr:false, asr:false, maghrib:false, isha:false, tarawih:false },
+        quranPages: 0,
+        goodDeeds: { sadaqah:false, dhikr:false, tahajjud:false, dua:false }
+    };
+}
+function setDay(d, obj) {
+    data.days[d] = obj;
+    save();
+}
+function getRamadanDay() {
+    const start = new Date(data.startDate);
+    const now   = new Date();
+    [start, now].forEach(d => d.setHours(0,0,0,0));
+    const diff = Math.floor((now - start) / 86400000) + 1;
+    return Math.max(1, Math.min(diff, DAYS));
+}
+
+// ═══════════════════════════════════════════════════
+// SCORING
+// ═══════════════════════════════════════════════════
+function dayScore(dd) {
+    let s = 0;
+    if (dd.fasting) s += 25;
+    PRAYERS.forEach(p => { if (dd.prayers[p]) s += PRAYER_PTS[p]; });
+    s += Math.min(dd.quranPages || 0, DAILY_GOAL);
+    let deedPts = 0;
+    DEEDS.forEach(d => { if (dd.goodDeeds[d]) deedPts += 5; });
+    s += Math.min(deedPts, 20);
+    return Math.min(s, 100);
+}
+function totalScore(d) {
+    return Object.values(d.days).reduce((acc, dd) => acc + dayScore(dd), 0);
+}
+function countFasting(d) {
+    return Object.values(d.days).filter(dd => dd.fasting).length;
+}
+function totalPages(d) {
+    return Object.values(d.days).reduce((acc, dd) => acc + (dd.quranPages || 0), 0);
+}
+function anyDay(d, fn) {
+    return Object.values(d.days).some(fn);
+}
+function fastStreak(d) {
+    const today = getRamadanDay();
+    let streak = 0;
+    for (let i = today; i >= 1; i--) {
+        const dd = d.days[i];
+        if (dd && dd.fasting) streak++;
+        else break;
+    }
+    return streak;
+}
+function caption(score) {
+    if (score === 100) return 'MashaAllah! Perfect day!';
+    if (score >= 80)   return 'Excellent! Keep it up!';
+    if (score >= 60)   return 'Good progress, alhamdulillah!';
+    if (score >= 40)   return 'You\'re doing well!';
+    if (score > 0)     return 'Keep striving, don\'t give up!';
+    return 'Start your day of ibadah!';
+}
+function calColor(score) {
+    if (score >= 90) return { bg:'rgba(240,201,64,0.25)', bd:'rgba(240,201,64,0.55)' };
+    if (score >= 60) return { bg:'rgba(61,158,110,0.25)', bd:'rgba(61,158,110,0.55)' };
+    if (score >= 20) return { bg:'rgba(61,158,110,0.12)', bd:'rgba(61,158,110,0.3)'  };
+    return { bg:'transparent', bd:'rgba(255,255,255,0.08)' };
+}
+
+// ═══════════════════════════════════════════════════
+// INTERACTIONS
+// ═══════════════════════════════════════════════════
+function toggleFasting() {
+    const dd = dayData(curDay);
+    dd.fasting = !dd.fasting;
+    setDay(curDay, dd);
+    renderToday();
+}
+function togglePrayer(p) {
+    const dd = dayData(curDay);
+    dd.prayers[p] = !dd.prayers[p];
+    setDay(curDay, dd);
+    renderToday();
+}
+function toggleDeed(d) {
+    const dd = dayData(curDay);
+    dd.goodDeeds[d] = !dd.goodDeeds[d];
+    setDay(curDay, dd);
+    renderToday();
+}
+function adjPages(delta) {
+    const dd = dayData(curDay);
+    dd.quranPages = Math.max(0, Math.min(QURAN_TOTAL, (dd.quranPages || 0) + delta));
+    setDay(curDay, dd);
+    document.getElementById('pagesIn').value = dd.quranPages;
+    renderToday();
+}
+function updatePages() {
+    const v = parseInt(document.getElementById('pagesIn').value) || 0;
+    const dd = dayData(curDay);
+    dd.quranPages = Math.max(0, Math.min(QURAN_TOTAL, v));
+    setDay(curDay, dd);
+    renderToday();
+}
+function changeDay(delta) {
+    curDay = Math.max(1, Math.min(getRamadanDay(), curDay + delta));
+    renderToday();
+}
+function switchTab(tab, btn) {
+    activeTab = tab;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    btn.classList.add('active');
+    if (tab === 'calendar') renderCalendar();
+    if (tab === 'stats')    renderStats();
+}
+function updateStartDate(val) {
+    data.startDate = val;
+    save();
+    curDay = getRamadanDay();
+    renderToday();
+}
+function confirmReset() {
+    if (confirm('Reset all Ramadan tracker data? This cannot be undone.')) {
+        data = defaults();
+        save();
+        curDay = getRamadanDay();
+        renderAll();
+    }
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER — TODAY
+// ═══════════════════════════════════════════════════
+function renderToday() {
+    const dd  = dayData(curDay);
+    const sc  = dayScore(dd);
+    const today = getRamadanDay();
+
+    // Nav
+    document.getElementById('dayNum').textContent  = curDay;
+    document.getElementById('dayLbl').textContent  =
+        curDay === today ? `Today · Day ${curDay} of Ramadan` : `Day ${curDay} of Ramadan`;
+    document.getElementById('prevBtn').disabled = curDay <= 1;
+    document.getElementById('nextBtn').disabled = curDay >= today;
+
+    // Ring  (circumference = 2π×56 ≈ 351.86)
+    const C = 2 * Math.PI * 56;
+    document.getElementById('ringCircle').style.strokeDashoffset = C * (1 - sc / 100);
+    document.getElementById('dayScore').textContent   = sc;
+    document.getElementById('scoreCaption').textContent = caption(sc);
+
+    // Fasting
+    const fast = dd.fasting;
+    document.getElementById('fastToggle').classList.toggle('on', fast);
+    document.getElementById('fastSwitch').classList.toggle('on', fast);
+    document.getElementById('fastStatus').textContent = fast ? 'Fasting · Baarakallah!' : 'Tap to mark';
+
+    // Prayers
+    let pPts = 0;
+    PRAYERS.forEach(p => {
+        const on = dd.prayers[p];
+        document.getElementById('pp-' + p).classList.toggle('on', on);
+        document.getElementById('pd-' + p).style.color = on ? '#fff' : 'transparent';
+        if (on) pPts += PRAYER_PTS[p];
+    });
+    document.getElementById('prayerPts').textContent = pPts + ' / 35 pts';
+
+    // Quran
+    const pages = dd.quranPages || 0;
+    const qPts  = Math.min(pages, DAILY_GOAL);
+    const tPgs  = totalPages(data);
+    const juz   = Math.floor(tPgs / (QURAN_TOTAL / 30));
+    document.getElementById('pagesIn').value             = pages;
+    document.getElementById('quranPts').textContent      = qPts + ' / 20 pts';
+    document.getElementById('quranBar').style.width      = Math.min(100, pages / DAILY_GOAL * 100) + '%';
+    document.getElementById('quranInfo').textContent     = pages + ' / ' + DAILY_GOAL + ' pages (daily goal)';
+    document.getElementById('quranJuz').textContent      = 'Total: ' + juz + ' of 30 juz';
+
+    // Deeds
+    let dPts = 0;
+    DEEDS.forEach(d => {
+        const on = dd.goodDeeds[d];
+        document.getElementById('dd-' + d).classList.toggle('on', on);
+        document.getElementById('db-' + d).style.color = on ? '#1a1200' : 'transparent';
+        if (on) dPts += 5;
+    });
+    document.getElementById('deedsPts').textContent = Math.min(dPts, 20) + ' / 20 pts';
+
+    // Quote
+    document.getElementById('dailyQuote').textContent =
+        '\u201c' + QUOTES[(curDay - 1) % QUOTES.length] + '\u201d';
+
+    renderHeader();
+}
+
+function renderHeader() {
+    const tot = totalScore(data);
+    document.getElementById('headerScore').textContent = tot + ' / 3000';
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER — CALENDAR
+// ═══════════════════════════════════════════════════
+function renderCalendar() {
+    const grid  = document.getElementById('calGrid');
+    const today = getRamadanDay();
+    grid.innerHTML = '';
+
+    for (let d = 1; d <= DAYS; d++) {
+        const exists = !!data.days[d];
+        const dd     = dayData(d);
+        const sc     = exists ? dayScore(dd) : 0;
+        const future = d > today;
+        const isToday = d === today;
+        const colors = calColor(sc);
+
+        const cell = document.createElement('div');
+        cell.className = 'cal-day' +
+            (isToday ? ' today' : '') +
+            (future  ? ' future' : '');
+        if (!future) {
+            cell.style.background   = colors.bg;
+            cell.style.borderColor  = isToday ? 'var(--gold-light)' : colors.bd;
+        }
+        cell.innerHTML =
+            `<div class="cal-day-num">${d}</div>` +
+            `<div class="cal-day-score">${(!future && exists) ? sc + 'pt' : ''}</div>`;
+
+        if (!future) {
+            cell.onclick = () => {
+                curDay = d;
+                document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                document.getElementById('tab-today').classList.add('active');
+                activeTab = 'today';
+                renderToday();
+            };
+        }
+        grid.appendChild(cell);
+    }
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER — STATS
+// ═══════════════════════════════════════════════════
+function renderStats() {
+    const today    = getRamadanDay();
+    const tot      = totalScore(data);
+    const fDays    = countFasting(data);
+    const tPgs     = totalPages(data);
+    const logged   = Object.keys(data.days).length;
+    const streak   = fastStreak(data);
+
+    document.getElementById('sTotalScore').textContent = tot;
+    document.getElementById('sStreak').textContent     = streak + (streak===1?' day':' days');
+    document.getElementById('sDaysLogged').textContent = logged;
+
+    const pct = Math.round(tot / 3000 * 100);
+    document.getElementById('overallBar').style.width  = pct + '%';
+    document.getElementById('overallPct').textContent  = pct + '% of Ramadan complete';
+    document.getElementById('overallFrac').textContent = tot + ' / 3000 pts';
+
+    // Fasting
+    document.getElementById('sFasting').textContent    = fDays + ' / 30 days';
+    document.getElementById('sFastingBar').style.width = (fDays / 30 * 100) + '%';
+
+    // Solat (5 fard)
+    let done = 0, possible = 0;
+    Object.entries(data.days).forEach(([d, dd]) => {
+        if (parseInt(d) <= today) {
+            possible += 5;
+            ['fajr','dhuhr','asr','maghrib','isha'].forEach(p => { if (dd.prayers[p]) done++; });
+        }
+    });
+    const solatPct = possible > 0 ? Math.round(done / possible * 100) : 0;
+    document.getElementById('sSolat').textContent    = solatPct + '%';
+    document.getElementById('sSolatBar').style.width = solatPct + '%';
+
+    // Tarawih
+    const tarawihNights = Object.values(data.days).filter(dd => dd.prayers.tarawih).length;
+    document.getElementById('sTarawih').textContent     = tarawihNights + ' nights';
+    document.getElementById('sTarawihBar').style.width  = (tarawihNights / 30 * 100) + '%';
+
+    // Quran
+    const qPct = Math.min(100, tPgs / QURAN_TOTAL * 100);
+    const juz  = Math.floor(tPgs / (QURAN_TOTAL / 30));
+    document.getElementById('sQuran').textContent    = tPgs + ' pages · juz ' + juz + '/30';
+    document.getElementById('sQuranBar').style.width = qPct + '%';
+
+    // Deeds
+    let totalDeeds = 0;
+    Object.values(data.days).forEach(dd => {
+        DEEDS.forEach(d => { if (dd.goodDeeds[d]) totalDeeds++; });
+    });
+    const maxDeeds = logged * DEEDS.length;
+    const deedPct  = maxDeeds > 0 ? Math.round(totalDeeds / maxDeeds * 100) : 0;
+    document.getElementById('sDeeds').textContent     = totalDeeds + ' deeds (' + deedPct + '%)';
+    document.getElementById('sDeedsBar').style.width  = deedPct + '%';
+
+    // Achievements
+    const grid = document.getElementById('badgesGrid');
+    grid.innerHTML = '';
+    ACHIEVEMENTS.forEach(a => {
+        const earned = a.fn(data);
+        const el = document.createElement('div');
+        el.className = 'badge' + (earned ? ' earned' : '');
+        el.innerHTML = `<div class="badge-icon">${a.icon}</div><div class="badge-name">${a.name}</div>`;
+        grid.appendChild(el);
+    });
+
+    // Settings
+    document.getElementById('startDateInput').value = data.startDate;
+
+    renderHeader();
+}
+
+// ═══════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════
+function renderAll() {
+    renderToday();
+    if (activeTab === 'calendar') renderCalendar();
+    if (activeTab === 'stats')    renderStats();
+}
+
+renderToday();
+</script>
+</body>
+</html>
